@@ -108,8 +108,13 @@ public class Puente {
         try {
             java.io.File f = archivoOffline(clave);
             if (!f.exists()) return "";
-            byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
-            return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+                int n;
+                while ((n = in.read(buf)) > 0) baos.write(buf, 0, n);
+            }
+            return new String(baos.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
         } catch (Exception e) {
             return "";
         }
