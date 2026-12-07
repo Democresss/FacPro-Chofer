@@ -77,6 +77,55 @@ public class Puente {
         return Boveda.salio(app);
     }
 
+    /** Almacenamiento offline durable en el teléfono (rutas, entregas y fotos sin señal/servidor). */
+    private java.io.File archivoOffline(String clave) {
+        String safe = (clave == null ? "default" : clave).replaceAll("[^a-zA-Z0-9._-]", "_");
+        if (safe.length() > 80) safe = safe.substring(0, 80);
+        java.io.File dir = new java.io.File(app.getFilesDir(), "offline_store");
+        if (!dir.exists()) dir.mkdirs();
+        return new java.io.File(dir, safe + ".json");
+    }
+
+    @JavascriptInterface
+    public boolean guardarOffline(String clave, String json) {
+        if (!paginaNuestra()) return false;
+        try {
+            java.io.File f = archivoOffline(clave);
+            java.io.File tmp = new java.io.File(f.getParentFile(), f.getName() + ".tmp");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write((json == null ? "" : json).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                out.getFD().sync();
+            }
+            return tmp.renameTo(f);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public String leerOffline(String clave) {
+        if (!paginaNuestra()) return "";
+        try {
+            java.io.File f = archivoOffline(clave);
+            if (!f.exists()) return "";
+            byte[] bytes = java.nio.file.Files.readAllBytes(f.toPath());
+            return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface
+    public boolean borrarOffline(String clave) {
+        if (!paginaNuestra()) return false;
+        try {
+            java.io.File f = archivoOffline(clave);
+            return !f.exists() || f.delete();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     @JavascriptInterface
     public void guardarArchivo(String dataUrl, String nombre) {
         app.guardarArchivo(dataUrl, nombre);
